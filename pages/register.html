@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wasla — Create Account</title>
+<link rel="stylesheet" href="../css/globals.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+.auth-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 40px 20px; }
+.auth-card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 24px;
+  padding: 48px 44px; width: 100%; max-width: 480px;
+  box-shadow: 0 24px 64px rgba(0,0,0,0.4);
+  animation: slideUp 0.4s cubic-bezier(0.4,0,0.2,1);
+}
+.brand-row { display: flex; align-items: center; gap: 12px; margin-bottom: 32px; justify-content: center; }
+.brand-icon { width: 48px; height: 48px; border-radius: 14px; background: var(--gradient); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 22px; }
+.brand-name { font-family: var(--font-ar); font-size: 32px; font-weight: 900; background: var(--gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.steps-bar { display: flex; align-items: center; margin-bottom: 32px; }
+.step-item { display: flex; align-items: center; flex: 1; }
+.step-circle {
+  width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700; flex-shrink: 0; transition: var(--transition);
+  border: 2px solid var(--border); color: var(--muted); background: transparent;
+}
+.step-circle.active { background: var(--gradient); border-color: transparent; color: #fff; box-shadow: 0 0 16px rgba(37,99,235,0.4); }
+.step-circle.done { background: rgba(34,197,94,0.2); border-color: #22C55E; color: #4ADE80; }
+.step-line { flex: 1; height: 2px; background: var(--border); margin: 0 8px; transition: var(--transition); }
+.step-line.done { background: linear-gradient(90deg, #22C55E, var(--blue)); }
+.step-label { font-size: 11px; font-weight: 600; color: var(--muted); margin-top: 6px; text-align: center; }
+.step-wrap { display: flex; flex-direction: column; align-items: center; }
+.page-title { font-size: 26px; font-weight: 800; margin-bottom: 8px; }
+.page-sub { font-size: 14px; color: var(--muted); margin-bottom: 28px; }
+.form-group { margin-bottom: 16px; }
+.form-label { font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 7px; display: block; text-transform: uppercase; letter-spacing: 0.5px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.form-footer { margin-top: 20px; text-align: center; font-size: 14px; color: var(--muted); }
+.form-footer a { color: var(--blue); font-weight: 600; }
+.toggle-pass { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); cursor: pointer; font-size: 16px; background: none; border: none; padding: 4px; }
+
+.otp-inputs { display: flex; gap: 10px; justify-content: center; margin: 24px 0; }
+.otp-digit {
+  width: 52px; height: 60px; text-align: center; font-size: 24px; font-weight: 800;
+  background: var(--bg); border: 2px solid var(--border); border-radius: 14px; color: var(--text);
+  transition: var(--transition); caret-color: var(--blue);
+}
+.otp-digit:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(37,99,235,0.2); outline: none; }
+.otp-digit.filled { border-color: var(--purple); background: rgba(124,58,237,0.08); }
+
+.email-sent-icon { width: 80px; height: 80px; border-radius: 50%; background: rgba(34,211,238,0.15); border: 2px solid rgba(34,211,238,0.3); display: flex; align-items: center; justify-content: center; font-size: 36px; color: var(--cyan); margin: 0 auto 20px; }
+.resend-row { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 16px; font-size: 13px; color: var(--muted); }
+.resend-btn { color: var(--blue); font-weight: 600; cursor: pointer; background: none; border: none; font-size: 13px; font-family: inherit; }
+.resend-btn:disabled { color: var(--muted); cursor: default; }
+.timer { font-weight: 700; color: var(--purple); }
+.strength-bar { height: 4px; border-radius: 2px; background: var(--border); margin-top: 8px; overflow: hidden; }
+.strength-fill { height: 100%; border-radius: 2px; transition: all 0.3s; }
+.strength-text { font-size: 11px; margin-top: 4px; }
+</style>
+</head>
+<body class="mesh-bg">
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="brand-row">
+      <div class="brand-icon"><i class="fa-solid fa-link"></i></div>
+      <div class="brand-name">وصلة</div>
+    </div>
+
+    <div class="steps-bar">
+      <div class="step-item">
+        <div style="display:flex;flex-direction:column;align-items:center;">
+          <div class="step-circle active" id="step1-circle">1</div>
+          <span class="step-label">Info</span>
+        </div>
+        <div class="step-line" id="line1"></div>
+      </div>
+      <div class="step-item" style="flex:0">
+        <div style="display:flex;flex-direction:column;align-items:center;">
+          <div class="step-circle" id="step2-circle">2</div>
+          <span class="step-label">Verify</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="step1">
+      <h2 class="page-title">Create Account</h2>
+      <p class="page-sub">Join Wasla — connect with the world</p>
+      <form id="registerForm">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Full Name</label>
+            <div class="input-wrap">
+              <i class="fa-solid fa-user"></i>
+              <input type="text" class="input" id="fullName" placeholder="John Doe" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Username</label>
+            <div class="input-wrap">
+              <i class="fa-solid fa-at"></i>
+              <input type="text" class="input" id="username" placeholder="johndoe" required>
+            </div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email Address</label>
+          <div class="input-wrap">
+            <i class="fa-regular fa-envelope"></i>
+            <input type="email" class="input" id="email" placeholder="you@example.com" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <div class="input-wrap" style="position:relative;">
+            <i class="fa-solid fa-lock"></i>
+            <input type="password" class="input" id="password" placeholder="Min 8 characters" required oninput="checkStrength(this.value)">
+            <button type="button" class="toggle-pass" id="togglePass"><i class="fa-regular fa-eye"></i></button>
+          </div>
+          <div class="strength-bar"><div class="strength-fill" id="strengthFill" style="width:0"></div></div>
+          <div class="strength-text" id="strengthText" style="color:var(--muted)"></div>
+        </div>
+        <button type="submit" class="btn btn-primary w-full btn-lg" id="registerBtn" style="margin-top:8px;">
+          <i class="fa-solid fa-arrow-right"></i> Continue
+        </button>
+      </form>
+      <div class="form-footer" style="margin-top:20px;">Already have an account? <a href="login.html">Sign in</a></div>
+    </div>
+
+    <div id="step2" class="hidden">
+      <div class="email-sent-icon"><i class="fa-solid fa-envelope-open-text"></i></div>
+      <h2 class="page-title text-center">Check your email</h2>
+      <p class="page-sub text-center" id="otpSubtitle">We sent a 6-digit code to <strong id="emailDisplay"></strong></p>
+      <div class="otp-inputs">
+        <input class="otp-digit" maxlength="1" type="text" inputmode="numeric" pattern="[0-9]">
+        <input class="otp-digit" maxlength="1" type="text" inputmode="numeric" pattern="[0-9]">
+        <input class="otp-digit" maxlength="1" type="text" inputmode="numeric" pattern="[0-9]">
+        <input class="otp-digit" maxlength="1" type="text" inputmode="numeric" pattern="[0-9]">
+        <input class="otp-digit" maxlength="1" type="text" inputmode="numeric" pattern="[0-9]">
+        <input class="otp-digit" maxlength="1" type="text" inputmode="numeric" pattern="[0-9]">
+      </div>
+      <button class="btn btn-primary w-full btn-lg" id="verifyBtn">
+        <i class="fa-solid fa-shield-check"></i> Verify & Create Account
+      </button>
+      <div class="resend-row">
+        Didn't receive it?
+        <button class="resend-btn" id="resendBtn" disabled>Resend</button>
+        <span class="timer" id="timerDisplay">00:60</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="../js/alert.js"></script>
+<script>
+Auth.redirectIfAuth();
+let timerInterval;
+let formData = {};
+
+function checkStrength(val) {
+  const fill = document.getElementById('strengthFill');
+  const text = document.getElementById('strengthText');
+  let score = 0;
+  if (val.length >= 8) score++;
+  if (/[A-Z]/.test(val)) score++;
+  if (/[0-9]/.test(val)) score++;
+  if (/[^A-Za-z0-9]/.test(val)) score++;
+  const levels = [
+    { w: '0%', c: 'transparent', t: '' },
+    { w: '25%', c: '#EF4444', t: 'Weak' },
+    { w: '50%', c: '#F59E0B', t: 'Fair' },
+    { w: '75%', c: '#22D3EE', t: 'Good' },
+    { w: '100%', c: '#22C55E', t: 'Strong' },
+  ];
+  fill.style.width = levels[score].w;
+  fill.style.background = levels[score].c;
+  text.textContent = levels[score].t;
+  text.style.color = levels[score].c;
+}
+
+document.getElementById('togglePass').onclick = function() {
+  const inp = document.getElementById('password');
+  const icon = this.querySelector('i');
+  if (inp.type === 'password') { inp.type = 'text'; icon.className = 'fa-regular fa-eye-slash'; }
+  else { inp.type = 'password'; icon.className = 'fa-regular fa-eye'; }
+};
+
+document.getElementById('registerForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById('registerBtn');
+  btn.innerHTML = '<i class="fa-solid fa-spinner spin"></i> Sending OTP...';
+  btn.disabled = true;
+
+  formData = {
+    email: document.getElementById('email').value,
+    username: document.getElementById('username').value,
+    password: document.getElementById('password').value,
+    full_name: document.getElementById('fullName').value,
+  };
+
+  const res = await post('/auth/register/', formData);
+
+  if (res?.ok) {
+    document.getElementById('step1').classList.add('hidden');
+    document.getElementById('step2').classList.remove('hidden');
+    document.getElementById('emailDisplay').textContent = formData.email;
+    document.getElementById('step1-circle').className = 'step-circle done';
+    document.getElementById('step1-circle').innerHTML = '<i class="fa-solid fa-check"></i>';
+    document.getElementById('line1').classList.add('done');
+    document.getElementById('step2-circle').className = 'step-circle active';
+    startTimer();
+    document.querySelectorAll('.otp-digit')[0].focus();
+    WaslaAlert.toast({ type: 'success', title: 'OTP Sent!', text: 'Check your inbox.' });
+  } else {
+    btn.innerHTML = '<i class="fa-solid fa-arrow-right"></i> Continue';
+    btn.disabled = false;
+    WaslaAlert.toast({ type: 'error', title: 'Error', text: res?.data?.error || 'Something went wrong.' });
+  }
+};
+
+const digits = document.querySelectorAll('.otp-digit');
+digits.forEach((d, i) => {
+  d.addEventListener('input', (e) => {
+    const v = e.target.value.replace(/[^0-9]/g, '');
+    e.target.value = v;
+    if (v) { e.target.classList.add('filled'); if (i < 5) digits[i+1].focus(); }
+    else { e.target.classList.remove('filled'); }
+  });
+  d.addEventListener('keydown', (e) => {
+    if (e.key === 'Backspace' && !d.value && i > 0) digits[i-1].focus();
+  });
+  d.addEventListener('paste', (e) => {
+    e.preventDefault();
+    const text = e.clipboardData.getData('text').replace(/[^0-9]/g, '');
+    text.split('').forEach((c, j) => { if (digits[i+j]) { digits[i+j].value = c; digits[i+j].classList.add('filled'); } });
+    const nextEmpty = [...digits].findIndex(d => !d.value);
+    if (nextEmpty >= 0) digits[nextEmpty].focus(); else digits[5].focus();
+  });
+});
+
+document.getElementById('verifyBtn').onclick = async () => {
+  const otp = [...digits].map(d => d.value).join('');
+  if (otp.length < 6) { WaslaAlert.toast({ type: 'warning', title: 'Incomplete', text: 'Enter all 6 digits.' }); return; }
+  const btn = document.getElementById('verifyBtn');
+  btn.innerHTML = '<i class="fa-solid fa-spinner spin"></i> Verifying...';
+  btn.disabled = true;
+
+  const res = await post('/auth/register/verify/', { ...formData, otp_code: otp });
+  if (res?.ok) {
+    Auth.setTokens(res.data.access, res.data.refresh);
+    Auth.setUser(res.data.user);
+    document.getElementById('step2-circle').className = 'step-circle done';
+    document.getElementById('step2-circle').innerHTML = '<i class="fa-solid fa-check"></i>';
+    await WaslaAlert.success('Welcome to Wasla! 🎉', 'Your account has been created successfully.');
+    window.location.href = 'feed.html';
+  } else {
+    btn.innerHTML = '<i class="fa-solid fa-shield-check"></i> Verify & Create Account';
+    btn.disabled = false;
+    digits.forEach(d => { d.value = ''; d.classList.remove('filled'); });
+    digits[0].focus();
+    WaslaAlert.toast({ type: 'error', title: 'Invalid OTP', text: res?.data?.error || 'Code is wrong or expired.' });
+  }
+};
+
+function startTimer() {
+  let sec = 60;
+  const display = document.getElementById('timerDisplay');
+  const btn = document.getElementById('resendBtn');
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    sec--;
+    display.textContent = `00:${String(sec).padStart(2,'0')}`;
+    if (sec <= 0) { clearInterval(timerInterval); btn.disabled = false; display.textContent = ''; }
+  }, 1000);
+}
+
+document.getElementById('resendBtn').onclick = async () => {
+  const res = await post('/auth/register/', formData);
+  if (res?.ok) { WaslaAlert.toast({ type: 'success', title: 'Resent!', text: 'New OTP sent to your email.' }); document.getElementById('resendBtn').disabled = true; startTimer(); }
+};
+</script>
+</body>
+</html>

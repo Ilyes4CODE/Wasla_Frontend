@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wasla — Explore</title>
+<link rel="stylesheet" href="../css/globals.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+.explore-layout { max-width: 860px; margin: 0 auto; padding: 24px 16px; }
+.explore-header { margin-bottom: 28px; }
+.explore-title { font-size: 32px; font-weight: 800; margin-bottom: 16px; }
+.explore-title span { background: var(--gradient2); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.search-bar { display: flex; gap: 10px; }
+.search-bar .input-wrap { flex: 1; }
+.filter-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+.pill { padding: 8px 18px; border-radius: 999px; font-size: 13px; font-weight: 700; border: 1px solid var(--border); color: var(--muted); cursor: pointer; transition: var(--transition); background: none; font-family: inherit; }
+.pill:hover { border-color: var(--blue); color: var(--blue); background: rgba(37,99,235,0.08); }
+.pill.active { background: var(--gradient); color: #fff; border-color: transparent; box-shadow: 0 4px 12px rgba(37,99,235,0.3); }
+.explore-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.explore-item { position: relative; aspect-ratio: 1; overflow: hidden; border-radius: 10px; cursor: pointer; background: var(--card); }
+.explore-item img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.35s; }
+.explore-item:hover img { transform: scale(1.08); }
+.explore-item-overlay { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.7) 0%, transparent 50%); opacity: 0; transition: opacity 0.3s; display: flex; align-items: flex-end; padding: 12px; }
+.explore-item:hover .explore-item-overlay { opacity: 1; }
+.explore-item-stats { display: flex; gap: 12px; color: #fff; font-size: 13px; font-weight: 700; }
+.explore-text-item { padding: 16px; display: flex; align-items: flex-start; justify-content: center; flex-direction: column; }
+.explore-text-item p { font-size: 14px; color: var(--text); line-height: 1.5; }
+
+.user-results { margin-top: 8px; }
+.user-result-card { display: flex; align-items: center; gap: 14px; padding: 16px; background: var(--card); border: 1px solid var(--border); border-radius: 16px; margin-bottom: 10px; cursor: pointer; transition: var(--transition); }
+.user-result-card:hover { border-color: rgba(37,99,235,0.3); transform: translateX(4px); }
+.user-result-info { flex: 1; min-width: 0; }
+.user-result-name { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+.user-result-meta { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.section-title { font-size: 18px; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
+.section-title i { font-size: 16px; color: var(--muted); }
+@media (max-width: 600px) { .explore-grid { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body class="mesh-bg">
+<div class="explore-layout">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;">
+    <button class="back-btn" style="display:inline-flex;align-items:center;gap:8px;color:var(--muted);font-size:14px;font-weight:600;cursor:pointer;padding:8px 12px;border-radius:10px;background:none;border:none;font-family:inherit;" onclick="history.back()"><i class="fa-solid fa-arrow-left"></i></button>
+    <div style="font-family:var(--font-ar);font-size:28px;font-weight:900;background:var(--gradient);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">وصلة</div>
+  </div>
+
+  <div class="explore-header">
+    <h1 class="explore-title">Explore <span>Wasla</span></h1>
+    <div class="search-bar">
+      <div class="input-wrap" style="flex:1;">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="text" class="input" id="searchInput" placeholder="Search posts, people, hashtags..." oninput="handleSearch(this.value)">
+      </div>
+    </div>
+    <div class="filter-pills">
+      <button class="pill active" id="filter-all" onclick="setFilter('all')">All</button>
+      <button class="pill" id="filter-people" onclick="setFilter('people')">People</button>
+      <button class="pill" id="filter-posts" onclick="setFilter('posts')">Posts</button>
+      <button class="pill" id="filter-tech" onclick="setFilter('tech', '#Tech')">#Tech</button>
+      <button class="pill" id="filter-design" onclick="setFilter('design', '#Design')">#Design</button>
+      <button class="pill" id="filter-art" onclick="setFilter('art', '#Art')">#Art</button>
+    </div>
+  </div>
+
+  <div id="exploreContent">
+    <div id="peopleSection" class="hidden">
+      <div class="section-title"><i class="fa-solid fa-users"></i> People</div>
+      <div id="peopleResults" class="user-results"></div>
+    </div>
+    <div id="postsSection">
+      <div class="section-title"><i class="fa-solid fa-compass"></i> Trending Posts</div>
+      <div class="explore-grid" id="postsGrid"></div>
+      <button id="loadMoreExplore" class="btn btn-secondary w-full" style="margin-top:16px;border-radius:14px;" onclick="loadExplorePosts()">Load more</button>
+    </div>
+  </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="../js/alert.js"></script>
+<script>
+Auth.requireAuth();
+initGlobalNotifications();
+let exploreFilter = 'all';
+let explorePage = 1;
+
+const urlParams = new URLSearchParams(window.location.search);
+if (urlParams.get('hashtag')) { document.getElementById('searchInput').value = '#' + urlParams.get('hashtag'); }
+
+async function loadExplorePosts(reset = false) {
+  if (reset) { explorePage = 1; document.getElementById('postsGrid').innerHTML = ''; }
+  const hashtag = urlParams.get('hashtag') || '';
+  const params = { page: explorePage };
+  if (hashtag) params.hashtag = hashtag;
+  const res = await get('/posts/explore/', params);
+  if (!res?.ok) return;
+  const posts = res.data.results || [];
+  const grid = document.getElementById('postsGrid');
+  posts.forEach(post => {
+    if (post.media?.length) {
+      grid.insertAdjacentHTML('beforeend', `
+        <div class="explore-item" onclick="window.location.href='feed.html#post-${post.id}'">
+          <img src="${post.media[0].url}" loading="lazy">
+          <div class="explore-item-overlay">
+            <div class="explore-item-stats">
+              <span><i class="fa-solid fa-heart"></i> ${formatCount(post.likes_count)}</span>
+              <span><i class="fa-regular fa-comment"></i> ${formatCount(post.comments_count)}</span>
+            </div>
+          </div>
+        </div>`);
+    } else if (post.content) {
+      const colors = ['var(--gradient)', 'var(--gradient2)', 'var(--gradient3)'];
+      const clr = colors[Math.floor(Math.random() * colors.length)];
+      grid.insertAdjacentHTML('beforeend', `
+        <div class="explore-item explore-text-item" style="background:${clr};" onclick="window.location.href='feed.html#post-${post.id}'">
+          <p style="color:#fff;font-size:13px;">${escapeHtml(post.content.slice(0, 80))}${post.content.length > 80 ? '...' : ''}</p>
+        </div>`);
+    }
+  });
+  explorePage++;
+  if (!res.data.next && explorePage > res.data.pages) document.getElementById('loadMoreExplore').style.display = 'none';
+}
+
+const searchUsers = debounce(async (q) => {
+  if (!q || exploreFilter === 'posts') return;
+  const res = await get('/auth/search/', { q });
+  if (!res?.ok) return;
+  const section = document.getElementById('peopleSection');
+  const results = document.getElementById('peopleResults');
+  const users = res.data.results || [];
+  if (users.length) {
+    section.classList.remove('hidden');
+    results.innerHTML = users.map(u => `
+      <div class="user-result-card" onclick="window.location.href='profile.html?u=${u.username}'">
+        ${renderAvatar(u, 'lg')}
+        <div class="user-result-info">
+          <div class="user-result-name">${escapeHtml(u.full_name || u.username)}${u.is_verified ? '<i class="fa-solid fa-circle-check verified-icon"></i>' : ''}</div>
+          <div class="user-result-meta">@${u.username} · ${formatCount(u.followers_count)} friends</div>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="event.stopPropagation();sendFriendReq('${u.id}', this)">
+          ${u.friendship_status === 'accepted' ? '<i class="fa-solid fa-user-check"></i>' : '<i class="fa-solid fa-user-plus"></i>'}
+          ${u.friendship_status === 'accepted' ? 'Friends' : 'Add'}
+        </button>
+      </div>`).join('');
+  } else section.classList.add('hidden');
+}, 400);
+
+async function sendFriendReq(userId, btn) {
+  const res = await post(`/friends/send/${userId}/`);
+  if (res?.ok) { btn.innerHTML = '<i class="fa-solid fa-check"></i> Requested'; btn.className = 'btn btn-secondary btn-sm'; }
+}
+
+function handleSearch(q) {
+  if (!q.trim()) { document.getElementById('peopleSection').classList.add('hidden'); return; }
+  searchUsers(q);
+}
+
+function setFilter(f, hashtag) {
+  exploreFilter = f;
+  document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  document.getElementById(`filter-${f}`)?.classList.add('active');
+  if (f === 'people') { document.getElementById('postsSection').classList.add('hidden'); document.getElementById('peopleSection').classList.remove('hidden'); }
+  else if (f === 'posts') { document.getElementById('postsSection').classList.remove('hidden'); document.getElementById('peopleSection').classList.add('hidden'); loadExplorePosts(true); }
+  else { document.getElementById('postsSection').classList.remove('hidden'); document.getElementById('peopleSection').classList.add('hidden'); if (hashtag) { document.getElementById('searchInput').value = hashtag; } loadExplorePosts(true); }
+}
+
+loadExplorePosts();
+</script>
+</body>
+</html>

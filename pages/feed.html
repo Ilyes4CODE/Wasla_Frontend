@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wasla — Feed</title>
+<link rel="stylesheet" href="../css/globals.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+.app-layout{display:grid;grid-template-columns:260px 1fr 300px;gap:20px;max-width:1200px;margin:0 auto;padding:20px 16px;min-height:100vh;align-items:start}
+.sidebar-left{position:sticky;top:20px}
+.sidebar-right{position:sticky;top:20px}
+.main-feed{max-width:620px;width:100%}
+
+.nav-brand{display:flex;align-items:center;gap:10px;padding:16px 14px 20px}
+.nav-brand-icon{width:38px;height:38px;border-radius:12px;background:var(--gradient);display:flex;align-items:center;justify-content:center;color:#fff;font-size:17px}
+.nav-brand-name{font-family:var(--font-ar);font-size:26px;font-weight:900;background:var(--gradient);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+
+.nav-item{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;margin-bottom:3px;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer;transition:var(--transition);position:relative;text-decoration:none;border:none;background:none;font-family:inherit;width:100%}
+.nav-item:hover{background:var(--card);color:var(--text)}
+.nav-item.active{background:rgba(37,99,235,.1);color:var(--blue)}
+.nav-item.active::before{content:'';position:absolute;left:0;top:50%;transform:translateY(-50%);width:3px;height:22px;background:var(--gradient);border-radius:0 3px 3px 0}
+.nav-item i{width:20px;text-align:center;font-size:17px}
+.nav-badge-wrap{margin-left:auto;position:relative}
+
+.nav-user{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;margin-top:10px;cursor:pointer;transition:var(--transition);border:none;background:none;font-family:inherit;width:100%}
+.nav-user:hover{background:var(--card)}
+.nav-user-info{flex:1;min-width:0;text-align:left}
+.nav-user-name{font-size:13px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav-user-handle{font-size:12px;color:var(--muted)}
+
+.stories-wrap{margin-bottom:16px}
+.stories-row{display:flex;gap:12px;padding:16px;background:var(--card);border:1px solid var(--border);border-radius:18px;overflow-x:auto;scrollbar-width:none}
+.stories-row::-webkit-scrollbar{display:none}
+.story-item{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;flex-shrink:0;width:62px}
+.story-ring{width:62px;height:62px;border-radius:50%;padding:3px;background:var(--gradient2)}
+.story-ring.seen{background:var(--border)}
+.story-ring-inner{width:100%;height:100%;border-radius:50%;border:3px solid var(--card);overflow:hidden;background:var(--card2)}
+.story-ring-inner img,.story-ring-inner .avatar{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.story-add{width:62px;height:62px;border-radius:50%;background:var(--card2);border:2px dashed var(--border);display:flex;align-items:center;justify-content:center;color:var(--blue);font-size:22px;cursor:pointer;transition:var(--transition);flex-shrink:0}
+.story-add:hover{border-color:var(--blue);background:rgba(37,99,235,.08)}
+.story-name{font-size:11px;color:var(--muted);text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;width:62px}
+
+.create-card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:18px;margin-bottom:16px}
+.create-top{display:flex;gap:10px;align-items:flex-start;margin-bottom:12px}
+.create-input{flex:1;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:11px 14px;color:var(--text);font-size:14px;resize:none;min-height:44px;max-height:140px;transition:var(--transition);font-family:inherit;line-height:1.5}
+.create-input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.1);outline:none;min-height:80px}
+.create-input::placeholder{color:var(--muted)}
+.create-actions{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.create-btn{width:36px;height:36px;border-radius:9px;background:transparent;color:var(--muted);font-size:16px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:var(--transition);border:none}
+.create-btn:hover{background:var(--card2);color:var(--text)}
+
+.post-card{background:var(--card);border:1px solid var(--border);border-radius:18px;margin-bottom:14px;overflow:hidden;transition:border-color .2s}
+.post-card:hover{border-color:rgba(37,99,235,.25)}
+.post-header{display:flex;align-items:flex-start;gap:10px;padding:16px 16px 0}
+.post-author-name{font-size:14px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:5px}
+.post-author-sub{font-size:12px;color:var(--muted);margin-top:1px}
+.post-menu-btn{color:var(--muted);background:none;border:none;font-size:17px;cursor:pointer;padding:4px 8px;border-radius:8px;transition:var(--transition);margin-left:auto}
+.post-menu-btn:hover{background:var(--card2);color:var(--text)}
+.post-content{padding:12px 16px;font-size:14px;color:var(--text);line-height:1.65}
+.post-content .hashtag{color:var(--cyan);cursor:pointer;font-weight:600}
+.post-media img{width:100%;max-height:460px;object-fit:cover;display:block}
+.post-media.g2{display:grid;grid-template-columns:1fr 1fr;gap:2px}
+.post-media.g2 img{height:220px;width:100%;object-fit:cover}
+.post-media.g3{display:grid;grid-template-columns:1fr 1fr;gap:2px}
+.post-media.g3 img:first-child{grid-column:1/-1;height:200px;object-fit:cover}
+.post-media.g3 img:not(:first-child){height:150px;object-fit:cover}
+
+.post-stats{display:flex;align-items:center;justify-content:space-between;padding:8px 16px;border-top:1px solid var(--border);font-size:12px;color:var(--muted)}
+.reactions-preview{display:flex;align-items:center;gap:6px}
+.reaction-icons{display:flex;gap:2px}
+.post-actions{display:flex;align-items:center;padding:4px 8px;border-top:1px solid var(--border)}
+.post-action-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 6px;border-radius:10px;color:var(--muted);font-size:13px;font-weight:600;cursor:pointer;transition:var(--transition);background:none;border:none;font-family:inherit}
+.post-action-btn:hover{background:var(--card2);color:var(--text)}
+.post-action-btn.liked{color:var(--pink)}
+.post-action-btn.liked i{animation:heartPop .3s ease}
+@keyframes heartPop{0%,100%{transform:scale(1)}50%{transform:scale(1.4)}}
+.post-action-btn i{font-size:15px}
+
+.reaction-picker{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:var(--card2);border:1px solid var(--border);border-radius:999px;padding:8px 12px;display:flex;gap:8px;z-index:50;box-shadow:var(--shadow-lg);animation:scaleIn .15s ease;white-space:nowrap}
+.rxn-btn{display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:3px;border-radius:8px;transition:transform .15s;border:none;background:none}
+.rxn-btn:hover{transform:scale(1.4) translateY(-4px)}
+.rxn-btn i{font-size:22px}
+.rxn-label{font-size:9px;color:var(--muted);font-weight:600;opacity:0;transition:opacity .15s}
+.rxn-btn:hover .rxn-label{opacity:1}
+
+.comments-section{padding:0 14px 14px}
+.comment-input-row{display:flex;gap:8px;align-items:center;margin-bottom:14px}
+.comment-input{flex:1;background:var(--bg);border:1px solid var(--border);border-radius:999px;padding:9px 14px;color:var(--text);font-size:13px;font-family:inherit;transition:var(--transition)}
+.comment-input:focus{border-color:var(--blue);outline:none}
+.comment-input::placeholder{color:var(--muted)}
+.comment-item{display:flex;gap:8px;margin-bottom:12px}
+.comment-bubble{background:var(--bg);border-radius:12px 12px 12px 4px;padding:9px 12px;flex:1}
+.comment-bubble.mine{border-radius:12px 12px 4px 12px;background:rgba(37,99,235,.1)}
+.comment-author{font-size:12px;font-weight:700;color:var(--text);margin-bottom:3px}
+.comment-text{font-size:13px;color:var(--text);line-height:1.5}
+.comment-meta{display:flex;align-items:center;gap:12px;margin-top:5px;font-size:11px;color:var(--muted)}
+.comment-action{cursor:pointer;font-weight:600;transition:color .2s}
+.comment-action:hover{color:var(--blue)}
+.comment-action.liked{color:var(--pink)}
+
+.right-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;margin-bottom:14px}
+.right-title{font-size:15px;font-weight:800;margin-bottom:14px}
+.suggest-item{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.suggest-info{flex:1;min-width:0}
+.suggest-name{font-size:13px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.suggest-handle{font-size:12px;color:var(--muted)}
+.follow-btn{padding:6px 14px;font-size:12px;font-weight:700;border-radius:999px;background:var(--gradient);color:#fff;border:none;cursor:pointer;transition:var(--transition);white-space:nowrap;flex-shrink:0}
+.follow-btn:hover{opacity:.9;transform:translateY(-1px)}
+.follow-btn.sent{background:var(--card2);color:var(--muted);border:1px solid var(--border)}
+
+.trending-item{padding:10px 0;border-bottom:1px solid var(--border);cursor:pointer}
+.trending-item:last-child{border-bottom:none;padding-bottom:0}
+.trending-cat{font-size:10px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.trending-tag{font-size:14px;font-weight:700;color:var(--text);margin:2px 0;transition:color .2s}
+.trending-item:hover .trending-tag{color:var(--blue)}
+.trending-count{font-size:12px;color:var(--muted)}
+
+.post-menu-dropdown{position:absolute;right:0;top:36px;background:var(--card2);border:1px solid var(--border);border-radius:14px;padding:6px;z-index:100;min-width:170px;box-shadow:var(--shadow-lg);animation:scaleIn .15s ease}
+.menu-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;font-size:13px;font-weight:600;color:var(--text);cursor:pointer;transition:var(--transition)}
+.menu-item:hover{background:var(--card)}
+.menu-item.danger{color:#F87171}
+.menu-item.danger:hover{background:rgba(239,68,68,.1)}
+
+.load-more{width:100%;padding:13px;border-radius:12px;background:var(--card);border:1px solid var(--border);color:var(--muted);font-size:13px;font-weight:600;cursor:pointer;transition:var(--transition);margin-top:6px}
+.load-more:hover{background:var(--card2);color:var(--text)}
+.empty-feed{text-align:center;padding:60px 20px}
+.empty-feed i{font-size:52px;color:var(--border);margin-bottom:16px;display:block}
+
+.mob-nav{display:none;position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--border);padding:8px 0 calc(8px + env(safe-area-inset-bottom));z-index:100;justify-content:space-around}
+.mob-nav-btn{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 16px;border:none;background:none;color:var(--muted);font-size:20px;cursor:pointer;transition:var(--transition);position:relative;text-decoration:none}
+.mob-nav-btn.active{color:var(--blue)}
+.mob-nav-btn span{font-size:10px;font-weight:600}
+
+@media(max-width:1100px){
+  .app-layout{grid-template-columns:56px 1fr 260px;gap:14px}
+  .nav-item span,.nav-brand-name,.nav-user-info{display:none}
+  .nav-item{justify-content:center;padding:12px}
+  .nav-item.active::before{display:none}
+  .nav-brand{justify-content:center;padding:16px 8px 20px}
+  .nav-user{justify-content:center;padding:12px}
+}
+@media(max-width:820px){
+  .app-layout{grid-template-columns:1fr;padding:0 0 70px}
+  .sidebar-left{display:none}
+  .sidebar-right{display:none}
+  .main-feed{max-width:100%}
+  .mob-nav{display:flex}
+  .post-card{border-radius:0;border-left:none;border-right:none;margin-bottom:8px}
+  .stories-row{border-radius:0;border-left:none;border-right:none}
+  .create-card{border-radius:0;border-left:none;border-right:none}
+}
+@media(max-width:480px){
+  .post-action-btn span{display:none}
+  .post-action-btn{gap:0}
+}
+</style>
+</head>
+<body class="mesh-bg">
+<div class="app-layout">
+
+  <aside class="sidebar-left">
+    <div class="nav-brand">
+      <div class="nav-brand-icon"><i class="fa-solid fa-link"></i></div>
+      <div class="nav-brand-name">وصلة</div>
+    </div>
+    <nav>
+      <a href="feed.html" class="nav-item active"><i class="fa-solid fa-house"></i><span>Home</span></a>
+      <a href="explore.html" class="nav-item"><i class="fa-solid fa-compass"></i><span>Explore</span></a>
+      <button class="nav-item" onclick="window.location.href='notifications.html'">
+        <i class="fa-regular fa-bell"></i><span>Notifications</span>
+        <div class="nav-badge-wrap"><span class="badge-count global-notif-badge" style="display:none;position:static;margin-left:4px"></span></div>
+      </button>
+      <a href="chat.html" class="nav-item"><i class="fa-regular fa-comment-dots"></i><span>Messages</span></a>
+      <a href="saved.html" class="nav-item"><i class="fa-regular fa-bookmark"></i><span>Saved</span></a>
+      <a href="friends.html" class="nav-item"><i class="fa-solid fa-user-group"></i><span>Friends</span></a>
+    </nav>
+    <div class="divider" style="margin:12px 0"></div>
+    <button class="nav-user" id="navUserBtn">
+      <div id="navAvatar"></div>
+      <div class="nav-user-info">
+        <div class="nav-user-name" id="navUserName">Loading...</div>
+        <div class="nav-user-handle" id="navUserHandle">@...</div>
+      </div>
+      <i class="fa-solid fa-ellipsis" style="color:var(--muted);font-size:14px"></i>
+    </button>
+  </aside>
+
+  <main class="main-feed">
+    <div class="stories-wrap">
+      <div class="stories-row" id="storiesRow">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:6px;flex-shrink:0">
+          <div class="story-add" onclick="document.getElementById('storyInput').click()"><i class="fa-solid fa-plus"></i></div>
+          <span class="story-name">Your Story</span>
+          <input type="file" id="storyInput" accept="image/*,video/*" style="display:none" onchange="uploadStory(this)">
+        </div>
+      </div>
+    </div>
+
+    <div class="create-card">
+      <div class="create-top">
+        <div id="createAvatar"></div>
+        <textarea class="create-input" id="postContent" placeholder="What's on your mind?" onkeydown="if(event.key==='Enter'&&event.ctrlKey)submitPost()"></textarea>
+      </div>
+      <div id="mediaPreview" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"></div>
+      <div class="create-actions">
+        <button class="create-btn" onclick="document.getElementById('postMediaInput').click()" title="Photo / Video"><i class="fa-solid fa-image" style="color:#22C55E"></i></button>
+        <button class="create-btn" title="Feeling"><i class="fa-regular fa-face-smile" style="color:#F59E0B"></i></button>
+        <button class="create-btn" title="Location"><i class="fa-solid fa-location-dot" style="color:var(--pink)"></i></button>
+        <select id="postPrivacy" style="background:var(--card2);border:1px solid var(--border);color:var(--muted);border-radius:8px;padding:5px 8px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;margin-left:2px">
+          <option value="public"><i class="fa-solid fa-earth-americas"></i> Public</option>
+          <option value="friends">Friends</option>
+          <option value="private">Only Me</option>
+        </select>
+        <button class="btn btn-primary btn-sm" id="postBtn" onclick="submitPost()" style="margin-left:auto;border-radius:10px"><i class="fa-solid fa-paper-plane"></i> Post</button>
+        <input type="file" id="postMediaInput" accept="image/*,video/*" multiple style="display:none" onchange="previewMedia(this)">
+      </div>
+    </div>
+
+    <div id="feedContainer"></div>
+    <button class="load-more hidden" id="loadMoreBtn" onclick="loadMorePosts()"><i class="fa-solid fa-arrow-down"></i> Load more</button>
+  </main>
+
+  <aside class="sidebar-right">
+    <div class="right-card">
+      <div class="right-title">Suggested</div>
+      <div id="suggestedUsers"><div class="skeleton" style="height:14px;margin-bottom:10px"></div><div class="skeleton" style="height:14px;margin-bottom:10px"></div><div class="skeleton" style="height:14px"></div></div>
+    </div>
+    <div class="right-card">
+      <div class="right-title">Trending</div>
+      <div id="trendingTags">
+        <div class="trending-item" onclick="window.location.href='explore.html?hashtag=Tech'"><div class="trending-cat">Technology</div><div class="trending-tag">#Tech</div><div class="trending-count">2.4K posts</div></div>
+        <div class="trending-item" onclick="window.location.href='explore.html?hashtag=Design'"><div class="trending-cat">Design</div><div class="trending-tag">#UIDesign</div><div class="trending-count">1.8K posts</div></div>
+        <div class="trending-item" onclick="window.location.href='explore.html?hashtag=AI'"><div class="trending-cat">Artificial Intelligence</div><div class="trending-tag">#ChatGPT</div><div class="trending-count">15K posts</div></div>
+        <div class="trending-item" onclick="window.location.href='explore.html?hashtag=Algeria'"><div class="trending-cat">Algeria</div><div class="trending-tag">#DZTech</div><div class="trending-count">890 posts</div></div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<nav class="mob-nav">
+  <a href="feed.html" class="mob-nav-btn active"><i class="fa-solid fa-house"></i><span>Home</span></a>
+  <a href="explore.html" class="mob-nav-btn"><i class="fa-solid fa-compass"></i><span>Explore</span></a>
+  <a href="notifications.html" class="mob-nav-btn" style="position:relative"><i class="fa-regular fa-bell"></i><span class="global-notif-badge badge-count" style="display:none;top:-6px;right:8px"></span><span>Alerts</span></a>
+  <a href="chat.html" class="mob-nav-btn"><i class="fa-regular fa-comment-dots"></i><span>Chat</span></a>
+  <a href="friends.html" class="mob-nav-btn"><i class="fa-solid fa-user-group"></i><span>Friends</span></a>
+</nav>
+
+<script src="../js/api.js"></script>
+<script src="../js/alert.js"></script>
+<script>
+Auth.requireAuth();
+const me = Auth.getUser();
+let currentPage = 1;
+let postMediaFiles = [];
+let feedWS;
+let hideTimers = {};
+
+function initUser() {
+  if (!me) return;
+  document.getElementById('navUserName').textContent = me.full_name || me.username;
+  document.getElementById('navUserHandle').textContent = '@' + me.username;
+  document.getElementById('navAvatar').innerHTML = renderAvatar(me, 'sm');
+  document.getElementById('createAvatar').innerHTML = renderAvatar(me, 'sm');
+  document.getElementById('navUserBtn').onclick = () => window.location.href = `profile.html?u=${me.username}`;
+}
+
+async function loadFeed(page = 1) {
+  const container = document.getElementById('feedContainer');
+  if (page === 1) {
+    container.innerHTML = [1,2,3].map(() => `<div class="post-card" style="padding:16px"><div style="display:flex;gap:10px;margin-bottom:12px"><div class="skeleton" style="width:44px;height:44px;border-radius:50%;flex-shrink:0"></div><div style="flex:1"><div class="skeleton" style="height:13px;width:55%;margin-bottom:7px"></div><div class="skeleton" style="height:11px;width:35%"></div></div></div><div class="skeleton" style="height:13px;margin-bottom:6px"></div><div class="skeleton" style="height:13px;width:75%;margin-bottom:12px"></div><div class="skeleton" style="height:180px;border-radius:12px"></div></div>`).join('');
+  }
+  const res = await get('/posts/', { page });
+  if (!res?.ok) return;
+  if (page === 1) container.innerHTML = '';
+  const posts = res.data.results || [];
+  if (!posts.length && page === 1) { container.innerHTML = `<div class="empty-feed"><i class="fa-regular fa-newspaper"></i><h3 style="font-size:18px;font-weight:800;margin-bottom:8px">No posts yet</h3><p style="color:var(--muted);font-size:14px">Add friends to see their posts here</p></div>`; return; }
+  posts.forEach(p => container.insertAdjacentHTML('beforeend', renderPost(p)));
+  document.getElementById('loadMoreBtn').classList.toggle('hidden', !res.data.next);
+}
+
+function renderPost(post, animate = false) {
+  const a = post.author;
+  const avatarUrl = fixMediaUrl(a.avatar);
+  const avatarHtml = avatarUrl ? `<img src="${avatarUrl}" class="avatar avatar-md" onerror="this.outerHTML='<div class=\\'avatar avatar-md\\'>${getInitials(a.full_name||a.username)}</div>'">` : `<div class="avatar avatar-md">${getInitials(a.full_name||a.username)}</div>`;
+  const verified = a.is_verified ? `<i class="fa-solid fa-circle-check verified-icon"></i>` : '';
+  const privacy_icon = post.privacy === 'public' ? 'fa-earth-americas' : post.privacy === 'friends' ? 'fa-user-group' : 'fa-lock';
+
+  let mediaHtml = '';
+  if (post.media?.length === 1) {
+    const url = fixMediaUrl(post.media[0].url);
+    if (post.media[0].type === 'video') mediaHtml = `<div class="post-media"><video src="${url}" controls style="width:100%;max-height:460px;display:block"></video></div>`;
+    else mediaHtml = `<div class="post-media"><img src="${url}" loading="lazy" onerror="this.parentElement.remove()"></div>`;
+  } else if (post.media?.length === 2) {
+    mediaHtml = `<div class="post-media g2">${post.media.map(m=>`<img src="${fixMediaUrl(m.url)}" loading="lazy" onerror="this.remove()">`).join('')}</div>`;
+  } else if (post.media?.length >= 3) {
+    mediaHtml = `<div class="post-media g3">${post.media.slice(0,3).map(m=>`<img src="${fixMediaUrl(m.url)}" loading="lazy" onerror="this.remove()">`).join('')}</div>`;
+  }
+
+  const rxn = post.user_reaction;
+  const rxnData = rxn ? reactions[rxn] : null;
+  const likedClass = rxn ? 'liked' : '';
+  const likeIcon = rxnData ? rxnData.icon : 'fa-thumbs-up';
+  const likeColor = rxnData ? `color:${rxnData.color}` : '';
+  const likeLabel = rxnData ? rxnData.label : 'Like';
+  const savedIcon = post.user_saved ? 'fa-solid' : 'fa-regular';
+  const contentHtml = (post.content||'').replace(/#(\w+)/g, `<span class="hashtag" onclick="window.location.href='explore.html?hashtag=$1'">#$1</span>`);
+
+  const reactionBtns = Object.entries(reactions).map(([k,v]) => `<button class="rxn-btn" onclick="reactToPost('${post.id}','${k}')" title="${v.label}"><i class="fa-solid ${v.icon}" style="color:${v.color}"></i><span class="rxn-label">${v.label}</span></button>`).join('');
+
+  return `<div class="post-card ${animate?'fade-in':''}" id="post-${post.id}" data-post-id="${post.id}">
+    <div class="post-header">
+      <div onclick="window.location.href='profile.html?u=${a.username}'" style="cursor:pointer">${avatarHtml}</div>
+      <div style="flex:1;cursor:pointer;min-width:0" onclick="window.location.href='profile.html?u=${a.username}'">
+        <div class="post-author-name">${escapeHtml(a.full_name||a.username)}${verified}</div>
+        <div class="post-author-sub"><i class="fa-solid ${privacy_icon}" style="font-size:10px"></i> @${a.username} · ${formatTime(post.created_at)}${post.is_edited?' · <em style="font-size:11px">edited</em>':''}</div>
+      </div>
+      <div class="relative">
+        <button class="post-menu-btn" onclick="togglePostMenu(this,'${post.id}','${a.username}')"><i class="fa-solid fa-ellipsis"></i></button>
+      </div>
+    </div>
+    ${post.content?`<div class="post-content">${contentHtml}</div>`:''}
+    ${mediaHtml}
+    <div class="post-stats">
+      <div class="reactions-preview">
+        ${post.likes_count>0?`<div class="reaction-icons">${Object.entries(reactions).slice(0,3).map(([,v])=>`<i class="fa-solid ${v.icon}" style="color:${v.color};font-size:13px"></i>`).join('')}</div><span>${formatCount(post.likes_count)}</span>`:`<span style="color:var(--muted)">No reactions yet</span>`}
+      </div>
+      <div style="display:flex;gap:12px">
+        <span style="cursor:pointer" onclick="toggleComments('${post.id}')">${post.comments_count} comment${post.comments_count!==1?'s':''}</span>
+        <span>${post.shares_count} share${post.shares_count!==1?'s':''}</span>
+      </div>
+    </div>
+    <div class="post-actions">
+      <div class="relative" style="flex:1;display:flex;justify-content:center" id="likeWrap-${post.id}">
+        <button class="post-action-btn ${likedClass}" id="likeBtn-${post.id}" onclick="quickLike('${post.id}')" onmouseenter="showRxnPicker('${post.id}')" onmouseleave="scheduleHideRxn('${post.id}')">
+          <i class="fa-solid ${likeIcon}" style="${likeColor}"></i><span>${likeLabel}</span>
+        </button>
+        <div class="reaction-picker hidden" id="rxnPicker-${post.id}" onmouseenter="clearHideRxn('${post.id}')" onmouseleave="scheduleHideRxn('${post.id}')">${reactionBtns}</div>
+      </div>
+      <button class="post-action-btn" onclick="toggleComments('${post.id}')"><i class="fa-regular fa-comment"></i><span>Comment</span></button>
+      <button class="post-action-btn" onclick="sharePost('${post.id}')"><i class="fa-solid fa-share-nodes"></i><span>Share</span></button>
+      <button class="post-action-btn" id="saveBtn-${post.id}" onclick="toggleSave('${post.id}')"><i class="${savedIcon} fa-bookmark"></i></button>
+    </div>
+    <div id="comments-${post.id}" class="hidden">
+      <div class="comments-section">
+        <div class="comment-input-row">
+          ${renderAvatar(me,'xs')}
+          <input class="comment-input" placeholder="Write a comment..." id="ci-${post.id}" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendComment('${post.id}')}">
+          <button class="btn btn-primary btn-sm" style="border-radius:10px;padding:8px 12px" onclick="sendComment('${post.id}')"><i class="fa-solid fa-paper-plane"></i></button>
+        </div>
+        <div id="clist-${post.id}"></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderComment(c, postId) {
+  const a = c.author;
+  const isMine = a.id === me?.id;
+  const avatarUrl = fixMediaUrl(a.avatar);
+  const avatarHtml = avatarUrl ? `<img src="${avatarUrl}" class="avatar avatar-xs" onerror="this.outerHTML='<div class=\\'avatar avatar-xs\\'>${getInitials(a.full_name||a.username)}</div>'">` : `<div class="avatar avatar-xs">${getInitials(a.full_name||a.username)}</div>`;
+  return `<div class="comment-item" id="comment-${c.id}">
+    ${avatarHtml}
+    <div style="flex:1">
+      <div class="comment-bubble ${isMine?'mine':''}">
+        <div class="comment-author">${escapeHtml(a.full_name||a.username)}${a.is_verified?'<i class="fa-solid fa-circle-check verified-icon" style="margin-left:4px"></i>':''}</div>
+        <div class="comment-text">${escapeHtml(c.content)}</div>
+      </div>
+      <div class="comment-meta">
+        <span>${formatTime(c.created_at)}</span>
+        <span class="comment-action ${c.user_liked?'liked':''}" onclick="likeComment('${c.id}',this)"><i class="fa-solid fa-heart"></i> ${c.likes_count}</span>
+        <span class="comment-action" onclick="replyComment('${c.id}','${a.username}','${postId}')"><i class="fa-solid fa-reply"></i> Reply</span>
+        ${isMine?`<span class="comment-action" style="color:var(--muted)" onclick="deleteComment('${c.id}','${postId}')"><i class="fa-solid fa-trash"></i></span>`:''}
+      </div>
+    </div>
+  </div>`;
+}
+
+function showRxnPicker(postId) { clearTimeout(hideTimers[postId]); document.querySelectorAll('.reaction-picker').forEach(p=>{if(p.id!==`rxnPicker-${postId}`)p.classList.add('hidden')}); document.getElementById(`rxnPicker-${postId}`)?.classList.remove('hidden'); }
+function scheduleHideRxn(postId) { hideTimers[postId] = setTimeout(()=>document.getElementById(`rxnPicker-${postId}`)?.classList.add('hidden'), 400); }
+function clearHideRxn(postId) { clearTimeout(hideTimers[postId]); }
+
+async function reactToPost(postId, reaction) {
+  document.getElementById(`rxnPicker-${postId}`)?.classList.add('hidden');
+  const res = await post(`/posts/${postId}/like/`, { reaction });
+  if (!res?.ok) return;
+  const btn = document.getElementById(`likeBtn-${postId}`);
+  if (!btn) return;
+  const count = document.getElementById(`likeCount-${postId}`);
+  if (res.data.action === 'unliked') {
+    btn.className = 'post-action-btn';
+    btn.innerHTML = `<i class="fa-solid fa-thumbs-up"></i><span>Like</span>`;
+  } else {
+    const rxnData = reactions[reaction];
+    btn.className = 'post-action-btn liked';
+    btn.innerHTML = `<i class="fa-solid ${rxnData.icon}" style="color:${rxnData.color}"></i><span style="color:${rxnData.color}">${rxnData.label}</span>`;
+  }
+  const statsEl = document.querySelector(`#post-${postId} .reactions-preview span`);
+  if (statsEl) statsEl.textContent = formatCount(res.data.likes_count);
+}
+
+async function quickLike(postId) { await reactToPost(postId, 'like'); }
+
+async function toggleComments(postId) {
+  const section = document.getElementById(`comments-${postId}`);
+  if (section.classList.toggle('hidden')) return;
+  const list = document.getElementById(`clist-${postId}`);
+  if (list.innerHTML) return;
+  const res = await get(`/posts/${postId}/comments/`);
+  if (res?.ok) list.innerHTML = (res.data.results||[]).map(c=>renderComment(c,postId)).join('') || `<div style="text-align:center;color:var(--muted);font-size:13px;padding:10px">No comments yet</div>`;
+}
+
+async function sendComment(postId) {
+  const input = document.getElementById(`ci-${postId}`);
+  const content = input.value.trim();
+  if (!content) return;
+  const replyTo = input.dataset.replyTo;
+  const payload = { content };
+  if (replyTo) payload.parent_id = replyTo;
+  const res = await post(`/posts/${postId}/comments/`, payload);
+  if (res?.ok) {
+    input.value = ''; delete input.dataset.replyTo;
+    input.placeholder = 'Write a comment...';
+    const list = document.getElementById(`clist-${postId}`);
+    const noComments = list.querySelector('div[style*="No comments"]');
+    if (noComments) noComments.remove();
+    list.insertAdjacentHTML('afterbegin', renderComment(res.data, postId));
+  }
+}
+
+async function likeComment(commentId, el) {
+  const res = await post(`/posts/comments/${commentId}/like/`);
+  if (res?.ok) { el.className = `comment-action ${res.data.action==='liked'?'liked':''}`; el.innerHTML = `<i class="fa-solid fa-heart"></i> ${res.data.likes_count}`; }
+}
+
+function replyComment(commentId, username, postId) {
+  const input = document.getElementById(`ci-${postId}`);
+  input.value = `@${username} `;
+  input.dataset.replyTo = commentId;
+  input.placeholder = `Replying to @${username}...`;
+  input.focus();
+}
+
+async function deleteComment(commentId, postId) {
+  const r = await WaslaAlert.confirm('Delete comment?', 'This cannot be undone.');
+  if (!r.isConfirmed) return;
+  const res = await del(`/posts/comments/${commentId}/`);
+  if (res?.ok) { document.getElementById(`comment-${commentId}`)?.remove(); WaslaAlert.toast({type:'success',title:'Deleted',text:'Comment removed.'}); }
+}
+
+async function toggleSave(postId) {
+  const res = await post(`/posts/${postId}/save/`);
+  if (!res?.ok) return;
+  const btn = document.getElementById(`saveBtn-${postId}`);
+  const icon = btn.querySelector('i');
+  if (res.data.action==='saved') { icon.className='fa-solid fa-bookmark'; WaslaAlert.toast({type:'success',title:'Saved!',text:'Post saved to your collection.'}); }
+  else icon.className='fa-regular fa-bookmark';
+}
+
+async function sharePost(postId) {
+  const r = await WaslaAlert.confirm('Share this post?', 'It will appear on your profile.', {confirmText:'Share'});
+  if (!r.isConfirmed) return;
+  const fd = new FormData(); fd.append('content',''); fd.append('privacy','public'); fd.append('shared_post_id', postId);
+  const res = await post('/posts/', fd, true);
+  if (res?.ok) { WaslaAlert.toast({type:'success',title:'Shared!',text:'Post shared to your feed.'}); document.getElementById('feedContainer').insertAdjacentHTML('afterbegin', renderPost(res.data, true)); }
+}
+
+function togglePostMenu(btn, postId, authorUsername) {
+  document.querySelectorAll('.post-menu-dropdown').forEach(d=>d.remove());
+  const isOwn = me?.username === authorUsername;
+  const menu = document.createElement('div');
+  menu.className = 'post-menu-dropdown';
+  menu.innerHTML = isOwn
+    ? `<div class="menu-item" onclick="deletePost('${postId}')"><i class="fa-solid fa-trash" style="color:#F87171"></i> Delete post</div>
+       <div class="menu-item" onclick="editPost('${postId}')"><i class="fa-solid fa-pen" style="color:var(--blue)"></i> Edit post</div>`
+    : `<div class="menu-item" onclick="toggleSave('${postId}')"><i class="fa-regular fa-bookmark" style="color:var(--cyan)"></i> Save post</div>
+       <div class="menu-item danger" onclick="WaslaAlert.toast({type:'info',title:'Reported',text:'Thank you for the report.'})"><i class="fa-solid fa-flag"></i> Report</div>`;
+  btn.parentElement.appendChild(menu);
+  setTimeout(()=>document.addEventListener('click',()=>menu.remove(),{once:true}),0);
+}
+
+async function deletePost(postId) {
+  const r = await WaslaAlert.delete('Delete this post?','This cannot be undone.');
+  if (!r.isConfirmed) return;
+  const res = await del(`/posts/${postId}/`);
+  if (res?.ok) { document.getElementById(`post-${postId}`)?.remove(); WaslaAlert.toast({type:'success',title:'Deleted',text:'Post removed.'}); }
+}
+
+function editPost(postId) { WaslaAlert.toast({type:'info',title:'Edit mode',text:'Editing coming soon!'}); }
+
+async function submitPost() {
+  const content = document.getElementById('postContent').value.trim();
+  const privacy = document.getElementById('postPrivacy').value;
+  if (!content && !postMediaFiles.length) { WaslaAlert.toast({type:'warning',title:'Empty post',text:'Add text or media.'}); return; }
+  const btn = document.getElementById('postBtn');
+  btn.innerHTML = '<i class="fa-solid fa-spinner spin"></i>'; btn.disabled = true;
+  const fd = new FormData();
+  fd.append('content', content); fd.append('privacy', privacy);
+  postMediaFiles.forEach(f=>fd.append('media',f));
+  const res = await post('/posts/', fd, true);
+  btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Post'; btn.disabled = false;
+  if (res?.ok) {
+    document.getElementById('postContent').value = '';
+    document.getElementById('mediaPreview').innerHTML = ''; postMediaFiles = [];
+    document.getElementById('feedContainer').insertAdjacentHTML('afterbegin', renderPost(res.data, true));
+    WaslaAlert.toast({type:'success',title:'Posted!',text:'Your post is live.'});
+  } else WaslaAlert.toast({type:'error',title:'Error',text:res?.data?.error||'Could not post.'});
+}
+
+function previewMedia(input) {
+  const files = Array.from(input.files);
+  postMediaFiles = [...postMediaFiles, ...files];
+  const preview = document.getElementById('mediaPreview');
+  files.forEach(f => {
+    const url = URL.createObjectURL(f);
+    const isVideo = f.type.startsWith('video');
+    preview.insertAdjacentHTML('beforeend', `<div style="position:relative"><${isVideo?'video src="'+url+'" style="width:80px;height:80px;border-radius:10px;object-fit:cover"':'img src="'+url+'" style="width:80px;height:80px;border-radius:10px;object-fit:cover"'}><button style="position:absolute;top:-5px;right:-5px;width:18px;height:18px;border-radius:50%;background:#EF4444;color:#fff;border:none;cursor:pointer;font-size:11px;display:flex;align-items:center;justify-content:center" onclick="this.parentElement.remove();postMediaFiles=postMediaFiles.filter((_,i,a)=>i!==a.indexOf(postMediaFiles.find(x=>x.name==='${f.name}')))">&times;</button></div>`);
+  });
+}
+
+async function uploadStory(input) {
+  const file = input.files[0]; if(!file) return;
+  const fd = new FormData(); fd.append('media', file);
+  const res = await post('/posts/stories/', fd, true);
+  if (res?.ok) { WaslaAlert.toast({type:'success',title:'Story uploaded!',text:'Visible for 24 hours.'}); loadStories(); }
+}
+
+async function loadStories() {
+  const res = await get('/posts/stories/');
+  if (!res?.ok) return;
+  const row = document.getElementById('storiesRow');
+  const existing = row.querySelectorAll('.story-item');
+  existing.forEach(e=>e.remove());
+  (res.data||[]).forEach(group => {
+    const u = group.user;
+    const avatarUrl = fixMediaUrl(u.avatar);
+    const avatarContent = avatarUrl ? `<img src="${avatarUrl}" style="width:100%;height:100%;object-fit:cover;border-radius:50%" onerror="this.outerHTML='<div class=\\'avatar\\'style=\\'width:100%;height:100%;border-radius:50%;font-size:18px\\'>${getInitials(u.full_name||u.username)}</div>'">` : `<div class="avatar" style="width:100%;height:100%;border-radius:50%;font-size:18px">${getInitials(u.full_name||u.username)}</div>`;
+    const div = document.createElement('div');
+    div.className = 'story-item';
+    div.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:6px;flex-shrink:0;width:62px;cursor:pointer';
+    div.innerHTML = `<div class="story-ring ${group.has_unseen?'':'seen'}"><div class="story-ring-inner">${avatarContent}</div></div><span class="story-name">${escapeHtml(u.username)}</span>`;
+    div.onclick = () => WaslaAlert.toast({type:'info',title:`${u.username}'s story`,text:'Story viewer coming soon!'});
+    row.appendChild(div);
+  });
+}
+
+async function loadSuggested() {
+  const res = await get('/auth/suggested/');
+  if (!res?.ok) return;
+  const container = document.getElementById('suggestedUsers');
+  const users = (res.data||[]).slice(0,5);
+  if (!users.length) { container.innerHTML = '<div style="color:var(--muted);font-size:13px">No suggestions right now.</div>'; return; }
+  container.innerHTML = users.map(u => `
+    <div class="suggest-item">
+      <div onclick="window.location.href='profile.html?u=${u.username}'" style="cursor:pointer;flex-shrink:0">${renderAvatar(u,'sm')}</div>
+      <div class="suggest-info" onclick="window.location.href='profile.html?u=${u.username}'" style="cursor:pointer">
+        <div class="suggest-name">${escapeHtml(u.full_name||u.username)}${u.is_verified?'<i class="fa-solid fa-circle-check verified-icon"></i>':''}</div>
+        <div class="suggest-handle">@${u.username}</div>
+      </div>
+      <button class="follow-btn" id="fb-${u.id}" onclick="followUser('${u.id}','fb-${u.id}')"><i class="fa-solid fa-user-plus"></i></button>
+    </div>`).join('');
+}
+
+async function followUser(userId, btnId) {
+  const btn = document.getElementById(btnId);
+  if (!btn) return;
+  const res = await post(`/friends/send/${userId}/`);
+  if (res?.ok) { btn.innerHTML='<i class="fa-solid fa-check"></i>'; btn.className='follow-btn sent'; }
+}
+
+function loadMorePosts() { currentPage++; loadFeed(currentPage); }
+
+function connectFeedWS() {
+  const token = Auth.getToken(); if (!token) return;
+  feedWS = new WebSocket(`ws://127.0.0.1:8000/ws/feed/?token=${token}`);
+  feedWS.onmessage = (e) => {
+    const data = JSON.parse(e.data);
+    if (data.type==='feed_update' && data.action==='new_post' && data.post?.author?.id !== me?.id) {
+      document.getElementById('feedContainer').insertAdjacentHTML('afterbegin', renderPost(data.post, true));
+    }
+    if (data.type==='post_interaction') {
+      const statsEl = document.querySelector(`#post-${data.post_id} .reactions-preview span`);
+      if (statsEl && data.likes_count !== undefined) statsEl.textContent = formatCount(data.likes_count);
+    }
+  };
+  feedWS.onerror = () => {};
+  feedWS.onclose = () => setTimeout(connectFeedWS, 5000);
+}
+
+initUser();
+loadFeed();
+loadSuggested();
+loadStories();
+initGlobalNotifications();
+connectFeedWS();
+</script>
+</body>
+</html>

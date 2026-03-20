@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wasla — Friends</title>
+<link rel="stylesheet" href="../css/globals.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+.friends-layout{max-width:900px;margin:0 auto;padding:24px 16px}
+.page-header{display:flex;align-items:center;gap:16px;margin-bottom:28px}
+.page-title{font-size:30px;font-weight:800}
+.section-tabs{display:flex;gap:4px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:6px;margin-bottom:24px}
+.stab{flex:1;padding:10px;border-radius:10px;text-align:center;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer;transition:var(--transition);background:none;border:none;font-family:inherit;position:relative}
+.stab.active{background:var(--gradient);color:#fff;box-shadow:0 4px 12px rgba(37,99,235,.3)}
+.stab .tab-count{position:absolute;top:4px;right:4px;background:var(--pink);color:#fff;font-size:10px;font-weight:800;min-width:16px;height:16px;border-radius:999px;display:flex;align-items:center;justify-content:center;padding:0 3px}
+.friends-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.friend-card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:20px;display:flex;flex-direction:column;align-items:center;text-align:center;transition:var(--transition);position:relative;overflow:hidden}
+.friend-card::before{content:'';position:absolute;top:0;left:0;right:0;height:60px;background:var(--gradient);opacity:.07}
+.friend-card:hover{border-color:rgba(37,99,235,.3);transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.friend-card-avatar{position:relative;margin-bottom:12px;margin-top:8px}
+.friend-card-name{font-size:15px;font-weight:700;color:var(--text);margin-bottom:4px;display:flex;align-items:center;justify-content:center;gap:5px}
+.friend-card-handle{font-size:13px;color:var(--muted);margin-bottom:10px}
+.friend-card-mutual{font-size:12px;color:var(--muted);margin-bottom:14px;display:flex;align-items:center;gap:5px;justify-content:center}
+.friend-card-actions{display:flex;gap:8px;width:100%}
+.friend-card-btn{flex:1;padding:9px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;transition:var(--transition);border:none;font-family:inherit}
+.btn-accept{background:var(--gradient);color:#fff;box-shadow:0 4px 12px rgba(37,99,235,.3)}
+.btn-accept:hover{opacity:.9}
+.btn-decline{background:var(--card2);color:var(--muted);border:1px solid var(--border)}
+.btn-decline:hover{background:rgba(239,68,68,.1);color:#F87171;border-color:rgba(239,68,68,.3)}
+.btn-message{background:var(--card2);color:var(--text);border:1px solid var(--border)}
+.btn-message:hover{border-color:var(--blue);color:var(--blue)}
+.btn-unfriend{background:var(--card2);color:var(--muted);border:1px solid var(--border)}
+.btn-unfriend:hover{background:rgba(239,68,68,.1);color:#F87171;border-color:rgba(239,68,68,.3)}
+.search-row{margin-bottom:20px}
+.empty-section{text-align:center;padding:60px 20px;color:var(--muted)}
+.empty-section i{font-size:52px;color:var(--border);margin-bottom:16px;display:block}
+.empty-section h3{font-size:18px;font-weight:700;color:var(--text);margin-bottom:8px}
+.request-list-item{display:flex;align-items:center;gap:14px;padding:16px;background:var(--card);border:1px solid var(--border);border-radius:16px;margin-bottom:10px;transition:var(--transition)}
+.request-list-item:hover{border-color:rgba(37,99,235,.25)}
+.request-info{flex:1;min-width:0}
+.request-name{font-size:15px;font-weight:700;display:flex;align-items:center;gap:6px}
+.request-meta{font-size:13px;color:var(--muted);margin-top:2px}
+.request-actions{display:flex;gap:8px}
+@media(max-width:600px){.friends-grid{grid-template-columns:repeat(2,1fr)}.friend-card{padding:14px}.section-tabs{gap:2px}.stab{font-size:12px;padding:8px 6px}}
+</style>
+</head>
+<body class="mesh-bg">
+<div class="friends-layout">
+  <div class="page-header">
+    <button onclick="history.back()" style="width:40px;height:40px;border-radius:12px;background:var(--card);border:1px solid var(--border);color:var(--muted);cursor:pointer;font-size:16px;flex-shrink:0"><i class="fa-solid fa-arrow-left"></i></button>
+    <h1 class="page-title">Friends</h1>
+    <button class="btn btn-primary btn-sm" style="margin-left:auto" onclick="window.location.href='explore.html?filter=people'"><i class="fa-solid fa-user-plus"></i> Find Friends</button>
+  </div>
+
+  <div class="search-row">
+    <div class="input-wrap">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input type="text" class="input" id="friendSearch" placeholder="Search friends..." oninput="filterFriends(this.value)">
+    </div>
+  </div>
+
+  <div class="section-tabs">
+    <button class="stab active" id="stab-friends" onclick="switchTab('friends')">Friends</button>
+    <button class="stab" id="stab-requests" onclick="switchTab('requests')">Requests <span class="tab-count hidden" id="reqCount">0</span></button>
+    <button class="stab" id="stab-sent" onclick="switchTab('sent')">Sent</button>
+    <button class="stab" id="stab-suggestions" onclick="switchTab('suggestions')">Suggestions</button>
+  </div>
+
+  <div id="tabContent"></div>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="../js/alert.js"></script>
+<script>
+Auth.requireAuth();
+initGlobalNotifications();
+const me = Auth.getUser();
+let activeTab = 'friends';
+let allFriends = [];
+
+async function loadFriends() {
+  showLoading();
+  const res = await get('/friends/');
+  if (!res?.ok) return;
+  allFriends = res.data.results || [];
+  renderFriends(allFriends);
+}
+
+function renderFriends(friends) {
+  const el = document.getElementById('tabContent');
+  if (!friends.length) {
+    el.innerHTML = `<div class="empty-section"><i class="fa-solid fa-user-group"></i><h3>No friends yet</h3><p>Start connecting with people!</p><button class="btn btn-primary" style="margin-top:16px" onclick="window.location.href='explore.html?filter=people'"><i class="fa-solid fa-compass"></i> Explore People</button></div>`;
+    return;
+  }
+  el.innerHTML = `<div class="friends-grid">${friends.map(f => `
+    <div class="friend-card">
+      <div class="friend-card-avatar" style="position:relative">
+        ${f.avatar ? `<img src="${f.avatar}" class="avatar avatar-xl">` : `<div class="avatar avatar-xl">${getInitials(f.full_name || f.username)}</div>`}
+        ${f.is_online ? '<div class="online-dot" style="width:14px;height:14px;bottom:3px;right:3px;border:3px solid var(--card)"></div>' : ''}
+      </div>
+      <div class="friend-card-name">${escapeHtml(f.full_name || f.username)}${f.is_verified ? '<i class="fa-solid fa-circle-check verified-icon"></i>' : ''}</div>
+      <div class="friend-card-handle">@${f.username}</div>
+      ${f.mutual_friends > 0 ? `<div class="friend-card-mutual"><i class="fa-solid fa-user-group" style="color:var(--blue)"></i> ${f.mutual_friends} mutual friends</div>` : ''}
+      <div class="friend-card-actions">
+        <button class="friend-card-btn btn-message" onclick="window.location.href='chat.html?user=${f.id}'"><i class="fa-solid fa-comment"></i> Message</button>
+        <button class="friend-card-btn btn-unfriend" onclick="goToProfile('${f.username}')"><i class="fa-solid fa-user"></i> Profile</button>
+      </div>
+    </div>`).join('')}</div>`;
+}
+
+async function loadRequests() {
+  showLoading();
+  const res = await get('/friends/pending/');
+  if (!res?.ok) return;
+  const { received = [], sent = [] } = res.data;
+  if (!received.length) {
+    document.getElementById('tabContent').innerHTML = `<div class="empty-section"><i class="fa-solid fa-user-clock"></i><h3>No pending requests</h3><p>When someone sends you a friend request, it'll appear here.</p></div>`;
+    return;
+  }
+  document.getElementById('tabContent').innerHTML = received.map(r => `
+    <div class="request-list-item" id="req-${r.id}">
+      <div onclick="goToProfile('${r.user.username}')" style="cursor:pointer">
+        ${r.user.avatar ? `<img src="${r.user.avatar}" class="avatar avatar-lg">` : `<div class="avatar avatar-lg">${getInitials(r.user.full_name || r.user.username)}</div>`}
+      </div>
+      <div class="request-info" onclick="goToProfile('${r.user.username}')" style="cursor:pointer">
+        <div class="request-name">${escapeHtml(r.user.full_name || r.user.username)}${r.user.is_verified ? '<i class="fa-solid fa-circle-check verified-icon"></i>' : ''}</div>
+        <div class="request-meta">@${r.user.username} · ${formatTime(r.created_at)}</div>
+      </div>
+      <div class="request-actions">
+        <button class="btn btn-primary btn-sm" onclick="respondRequest('${r.id}', 'accept', this)"><i class="fa-solid fa-check"></i> Accept</button>
+        <button class="btn btn-secondary btn-sm" onclick="respondRequest('${r.id}', 'decline', this)">Decline</button>
+      </div>
+    </div>`).join('');
+}
+
+async function loadSent() {
+  showLoading();
+  const res = await get('/friends/pending/');
+  if (!res?.ok) return;
+  const sent = res.data.sent || [];
+  if (!sent.length) {
+    document.getElementById('tabContent').innerHTML = `<div class="empty-section"><i class="fa-solid fa-paper-plane"></i><h3>No sent requests</h3><p>You haven't sent any friend requests yet.</p></div>`;
+    return;
+  }
+  document.getElementById('tabContent').innerHTML = `<div class="friends-grid">${sent.map(r => `
+    <div class="friend-card" id="sent-${r.id}">
+      <div class="friend-card-avatar">
+        ${r.user.avatar ? `<img src="${r.user.avatar}" class="avatar avatar-xl">` : `<div class="avatar avatar-xl">${getInitials(r.user.full_name || r.user.username)}</div>`}
+      </div>
+      <div class="friend-card-name">${escapeHtml(r.user.full_name || r.user.username)}${r.user.is_verified ? '<i class="fa-solid fa-circle-check verified-icon"></i>' : ''}</div>
+      <div class="friend-card-handle">@${r.user.username}</div>
+      <div class="friend-card-mutual" style="color:var(--purple)"><i class="fa-solid fa-clock"></i> Request pending</div>
+      <div class="friend-card-actions">
+        <button class="friend-card-btn btn-decline" onclick="withdrawRequest('${r.id}', this)"><i class="fa-solid fa-xmark"></i> Withdraw</button>
+        <button class="friend-card-btn btn-message" onclick="goToProfile('${r.user.username}')"><i class="fa-solid fa-user"></i> Profile</button>
+      </div>
+    </div>`).join('')}</div>`;
+}
+
+async function loadSuggestions() {
+  showLoading();
+  const res = await get('/auth/suggested/');
+  if (!res?.ok) return;
+  const users = res.data || [];
+  if (!users.length) {
+    document.getElementById('tabContent').innerHTML = `<div class="empty-section"><i class="fa-solid fa-wand-magic-sparkles"></i><h3>No suggestions right now</h3><p>We'll show you people to connect with here.</p></div>`;
+    return;
+  }
+  document.getElementById('tabContent').innerHTML = `<div class="friends-grid">${users.map(u => `
+    <div class="friend-card" id="suggest-${u.id}">
+      <div class="friend-card-avatar">
+        ${u.avatar ? `<img src="${u.avatar}" class="avatar avatar-xl">` : `<div class="avatar avatar-xl">${getInitials(u.full_name || u.username)}</div>`}
+      </div>
+      <div class="friend-card-name">${escapeHtml(u.full_name || u.username)}${u.is_verified ? '<i class="fa-solid fa-circle-check verified-icon"></i>' : ''}</div>
+      <div class="friend-card-handle">@${u.username}</div>
+      <div class="friend-card-actions">
+        <button class="friend-card-btn btn-accept" id="addBtn-${u.id}" onclick="addFriend('${u.id}', this)"><i class="fa-solid fa-user-plus"></i> Add Friend</button>
+        <button class="friend-card-btn btn-message" onclick="goToProfile('${u.username}')"><i class="fa-solid fa-user"></i> View</button>
+      </div>
+    </div>`).join('')}</div>`;
+}
+
+async function respondRequest(requestId, action, btn) {
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner spin"></i>';
+  const res = await patch(`/friends/respond/${requestId}/`, { action });
+  if (res?.ok) {
+    const item = document.getElementById(`req-${requestId}`);
+    if (action === 'accept') {
+      item.style.borderColor = 'rgba(34,197,94,0.3)';
+      item.style.background = 'rgba(34,197,94,0.05)';
+      item.querySelector('.request-actions').innerHTML = '<span style="color:#4ADE80;font-size:13px;font-weight:700"><i class="fa-solid fa-circle-check"></i> Accepted</span>';
+      WaslaAlert.toast({ type: 'success', title: 'Friend added!', text: 'You are now friends.' });
+    } else {
+      item.remove();
+      WaslaAlert.toast({ type: 'info', title: 'Declined', text: 'Request declined.' });
+    }
+    updateRequestCount();
+  }
+}
+
+async function withdrawRequest(requestId, btn) {
+  const r = await WaslaAlert.confirm('Withdraw request?', 'You can always send another request later.');
+  if (!r.isConfirmed) return;
+  const res = await del(`/friends/remove/${requestId}/`);
+  if (res?.ok) { document.getElementById(`sent-${requestId}`)?.remove(); WaslaAlert.toast({ type: 'info', title: 'Withdrawn', text: 'Friend request withdrawn.' }); }
+}
+
+async function addFriend(userId, btn) {
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner spin"></i>';
+  const res = await post(`/friends/send/${userId}/`);
+  if (res?.ok) { btn.innerHTML = '<i class="fa-solid fa-check"></i> Requested'; btn.className = 'friend-card-btn btn-decline'; WaslaAlert.toast({ type: 'success', title: 'Request sent!', text: 'They will be notified.' }); }
+  else { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-user-plus"></i> Add Friend'; }
+}
+
+function filterFriends(q) {
+  if (activeTab !== 'friends') return;
+  const filtered = q ? allFriends.filter(f => (f.full_name || '').toLowerCase().includes(q.toLowerCase()) || f.username.toLowerCase().includes(q.toLowerCase())) : allFriends;
+  renderFriends(filtered);
+}
+
+function switchTab(tab) {
+  activeTab = tab;
+  document.querySelectorAll('.stab').forEach(s => s.classList.remove('active'));
+  document.getElementById(`stab-${tab}`)?.classList.add('active');
+  document.getElementById('friendSearch').parentElement.style.display = tab === 'friends' ? 'block' : 'none';
+  if (tab === 'friends') loadFriends();
+  else if (tab === 'requests') loadRequests();
+  else if (tab === 'sent') loadSent();
+  else if (tab === 'suggestions') loadSuggestions();
+}
+
+function showLoading() {
+  document.getElementById('tabContent').innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px">${[...Array(6)].map(() => `<div class="skeleton" style="height:200px;border-radius:18px"></div>`).join('')}</div>`;
+}
+
+async function updateRequestCount() {
+  const res = await get('/friends/pending/');
+  if (!res?.ok) return;
+  const count = (res.data.received || []).length;
+  const badge = document.getElementById('reqCount');
+  if (count > 0) { badge.textContent = count; badge.classList.remove('hidden'); }
+  else badge.classList.add('hidden');
+}
+
+function goToProfile(username) { window.location.href = `profile.html?u=${username}`; }
+
+loadFriends();
+updateRequestCount();
+</script>
+</body>
+</html>

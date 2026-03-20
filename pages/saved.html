@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wasla — Saved</title>
+<link rel="stylesheet" href="../css/globals.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+.saved-layout{max-width:680px;margin:0 auto;padding:24px 16px}
+.page-header{display:flex;align-items:center;gap:16px;margin-bottom:28px}
+.view-toggle{display:flex;gap:4px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:4px}
+.view-btn{width:34px;height:34px;border-radius:8px;background:none;border:none;color:var(--muted);cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;transition:var(--transition)}
+.view-btn.active{background:var(--gradient);color:#fff}
+.saved-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.saved-grid-item{position:relative;aspect-ratio:1;overflow:hidden;border-radius:10px;cursor:pointer;background:var(--card)}
+.saved-grid-item img{width:100%;height:100%;object-fit:cover;transition:transform .3s}
+.saved-grid-item:hover img{transform:scale(1.06)}
+.saved-grid-overlay{position:absolute;inset:0;background:rgba(0,0,0,0);display:flex;align-items:flex-end;padding:10px;transition:all .3s}
+.saved-grid-item:hover .saved-grid-overlay{background:rgba(0,0,0,.5)}
+.saved-grid-unsave{background:rgba(239,68,68,.8);color:#fff;border:none;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer;opacity:0;transition:opacity .2s;font-family:inherit}
+.saved-grid-item:hover .saved-grid-unsave{opacity:1}
+.saved-post-card{background:var(--card);border:1px solid var(--border);border-radius:18px;margin-bottom:14px;overflow:hidden;transition:var(--transition)}
+.saved-post-card:hover{border-color:rgba(37,99,235,.3)}
+.saved-post-header{display:flex;align-items:center;gap:12px;padding:16px 16px 0}
+.saved-post-content{padding:12px 16px;font-size:15px;color:var(--text);line-height:1.6}
+.saved-post-img{width:100%;max-height:360px;object-fit:cover}
+.saved-post-footer{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-top:1px solid var(--border)}
+.saved-post-stats{display:flex;gap:16px;font-size:13px;color:var(--muted)}
+.empty-saved{text-align:center;padding:80px 20px}
+.empty-saved i{font-size:64px;color:var(--border);margin-bottom:20px;display:block}
+</style>
+</head>
+<body class="mesh-bg">
+<div class="saved-layout">
+  <div class="page-header">
+    <button onclick="history.back()" style="width:40px;height:40px;border-radius:12px;background:var(--card);border:1px solid var(--border);color:var(--muted);cursor:pointer;font-size:16px;flex-shrink:0"><i class="fa-solid fa-arrow-left"></i></button>
+    <div>
+      <h1 style="font-size:26px;font-weight:800">Saved Posts</h1>
+      <p style="font-size:13px;color:var(--muted);margin-top:2px">Your personal collection</p>
+    </div>
+    <div class="view-toggle" style="margin-left:auto">
+      <button class="view-btn active" id="gridViewBtn" onclick="setView('grid')" title="Grid"><i class="fa-solid fa-grip"></i></button>
+      <button class="view-btn" id="listViewBtn" onclick="setView('list')" title="List"><i class="fa-solid fa-list"></i></button>
+    </div>
+  </div>
+
+  <div id="savedContainer"></div>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="../js/alert.js"></script>
+<script>
+Auth.requireAuth();
+initGlobalNotifications();
+const me = Auth.getUser();
+let viewMode = 'grid';
+let savedPosts = [];
+
+async function loadSaved() {
+  document.getElementById('savedContainer').innerHTML = `<div style="text-align:center;padding:40px"><i class="fa-solid fa-spinner spin" style="font-size:28px;color:var(--muted)"></i></div>`;
+  const res = await get('/posts/saved/');
+  if (!res?.ok) return;
+  savedPosts = res.data.results || [];
+  renderSaved();
+}
+
+function renderSaved() {
+  const container = document.getElementById('savedContainer');
+  if (!savedPosts.length) {
+    container.innerHTML = `<div class="empty-saved"><i class="fa-regular fa-bookmark"></i><h3 style="font-size:22px;font-weight:800;margin-bottom:8px">No saved posts yet</h3><p style="color:var(--muted);margin-bottom:20px">Posts you save will appear here</p><button class="btn btn-primary" onclick="window.location.href='feed.html'"><i class="fa-solid fa-house"></i> Browse Feed</button></div>`;
+    return;
+  }
+
+  if (viewMode === 'grid') {
+    const mediaPosts = savedPosts.filter(p => p.media?.length);
+    const textPosts = savedPosts.filter(p => !p.media?.length);
+    const gradients = ['var(--gradient)', 'var(--gradient2)', 'var(--gradient3)'];
+    container.innerHTML = `<div class="saved-grid">
+      ${mediaPosts.map(p => `
+        <div class="saved-grid-item">
+          <img src="${p.media[0].url}" loading="lazy" onclick="window.location.href='feed.html#post-${p.id}'">
+          <div class="saved-grid-overlay">
+            <button class="saved-grid-unsave" onclick="event.stopPropagation();unsavePost('${p.id}',this)"><i class="fa-solid fa-bookmark-slash"></i> Unsave</button>
+          </div>
+        </div>`).join('')}
+      ${textPosts.map((p, i) => `
+        <div class="saved-grid-item" style="background:${gradients[i % gradients.length]};display:flex;align-items:center;justify-content:center;padding:12px;cursor:pointer" onclick="window.location.href='feed.html#post-${p.id}'">
+          <p style="color:#fff;font-size:13px;text-align:center;line-height:1.4;-webkit-line-clamp:5;display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden">${escapeHtml(p.content.slice(0,100))}</p>
+        </div>`).join('')}
+    </div>`;
+  } else {
+    container.innerHTML = savedPosts.map(p => {
+      const a = p.author;
+      return `<div class="saved-post-card">
+        <div class="saved-post-header">
+          <div onclick="window.location.href='profile.html?u=${a.username}'" style="cursor:pointer">${a.avatar ? `<img src="${a.avatar}" class="avatar avatar-sm">` : `<div class="avatar avatar-sm">${getInitials(a.full_name || a.username)}</div>`}</div>
+          <div style="flex:1">
+            <div style="font-size:14px;font-weight:700">${escapeHtml(a.full_name || a.username)}${a.is_verified ? '<i class="fa-solid fa-circle-check verified-icon" style="margin-left:4px"></i>' : ''}</div>
+            <div style="font-size:12px;color:var(--muted)">${formatTime(p.created_at)}</div>
+          </div>
+          <button style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:17px;padding:4px 8px" onclick="unsavePost('${p.id}',this)" title="Unsave"><i class="fa-solid fa-bookmark" style="color:var(--blue)"></i></button>
+        </div>
+        ${p.content ? `<div class="saved-post-content">${escapeHtml(p.content).replace(/#(\w+)/g, '<span style="color:var(--cyan)">#$1</span>')}</div>` : ''}
+        ${p.media?.length ? `<img src="${p.media[0].url}" class="saved-post-img" loading="lazy" onclick="window.location.href='feed.html#post-${p.id}'" style="cursor:pointer">` : ''}
+        <div class="saved-post-footer">
+          <div class="saved-post-stats">
+            <span><i class="fa-solid fa-heart" style="color:var(--pink)"></i> ${formatCount(p.likes_count)}</span>
+            <span><i class="fa-regular fa-comment" style="color:var(--cyan)"></i> ${formatCount(p.comments_count)}</span>
+            <span><i class="fa-solid fa-share-nodes" style="color:var(--blue)"></i> ${formatCount(p.shares_count)}</span>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="window.location.href='feed.html#post-${p.id}'"><i class="fa-solid fa-arrow-up-right-from-square"></i> View</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+}
+
+async function unsavePost(postId, btn) {
+  const r = await WaslaAlert.confirm('Remove from saved?', 'This post will be removed from your collection.');
+  if (!r.isConfirmed) return;
+  const res = await post(`/posts/${postId}/save/`);
+  if (res?.ok) {
+    savedPosts = savedPosts.filter(p => p.id !== postId);
+    renderSaved();
+    WaslaAlert.toast({ type: 'info', title: 'Removed', text: 'Post removed from saved.' });
+  }
+}
+
+function setView(mode) {
+  viewMode = mode;
+  document.getElementById('gridViewBtn').classList.toggle('active', mode === 'grid');
+  document.getElementById('listViewBtn').classList.toggle('active', mode === 'list');
+  renderSaved();
+}
+
+loadSaved();
+</script>
+</body>
+</html>
